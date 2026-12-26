@@ -68,7 +68,8 @@ export function TrackRow({
           {track.title}
         </Link>
         <p className="truncate text-xs text-paper-muted">
-          {track.genreLabel} <span className="mx-0.5">·</span> {track.vocal}
+          {track.genreLabel} <span className="mx-0.5">·</span> {track.vocal}{" "}
+          <span className="mx-0.5">·</span> {track.seriesLabel}
         </p>
       </div>
       <span className="hidden shrink-0 sm:block">

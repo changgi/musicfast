@@ -7,12 +7,10 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-  // Full-length audio lives outside public/ (private-audio/) so it is only
-  // reachable through the entitlement-checked stream/download route handlers.
-  outputFileTracingIncludes: {
-    "/api/stream/[id]": ["./private-audio/**/*.mp3"],
-    "/api/download/[id]": ["./private-audio/**/*.mp3"],
-  },
+  // Audio, previews and covers live in Supabase Storage (musicfast-audio /
+  // musicfast-previews / musicfast-covers buckets) — nothing is bundled into
+  // the serverless function anymore, so the 1,100-track catalog fits well
+  // under Vercel's 250 MB function bundle limit.
 };
 
 export default nextConfig;

@@ -1,24 +1,27 @@
-import { promises as fs } from "node:fs";
 import { NextResponse, type NextRequest } from "next/server";
 import { getTrack } from "@/lib/catalog";
 import { isTrackEntitled } from "@/lib/entitlement";
-import { parseRangeHeader, previewAudioPath, privateAudioPath } from "@/lib/server/audio";
+import { createSignedAudioUrl, STREAM_SIGNED_URL_TTL_SECONDS } from "@/lib/server/storage";
 import { getViewer } from "@/lib/server/viewer";
 
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/stream/[id] — audio streams for the player.
+ * GET /api/stream/[id] — audio stream for the player.
  *
- *   entitled (free track · active pass · unlocked) → full-length MP3 from
- *     private-audio/ (never under public/)
- *   everyone else                                    → 42-second preview clip
+ *   entitled (free track · active pass · unlocked) → 302 to a short-lived
+ *     signed URL of the private musicfast-audio object (full-length MP3)
+ *   everyone else                                    → 302 to the public
+ *     42-second preview clip (musicfast-previews bucket)
  *
- * Supports a single `Range: bytes=a-b` request (206 Partial Content) so the
- * <audio> element can seek. The decision is per request from the session
- * cookies, so a locked track can never be fetched in full by URL alone.
+ * Entitlement is decided per request from the session cookies. Supabase
+ * Storage answers the redirected request with `Accept-Ranges: bytes`, so the
+ * <audio> element can still seek (206 Partial Content) without the full file
+ * ever living on this host. The signed URL for a full track lives for 15
+ * minutes — enough to finish or seek through a ~3 minute song — and can never
+ * be guessed or reused after it expires.
  */
-export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(_request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const track = getTrack(id);
   if (!track) {
@@ -27,37 +30,27 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
 
   const viewer = await getViewer();
   const entitled = isTrackEntitled(track, viewer.access);
-  const filePath = entitled ? privateAudioPath(track.id) : previewAudioPath(track.id);
 
-  let data: Buffer;
-  try {
-    data = await fs.readFile(filePath);
-  } catch {
-    console.error("[stream] audio file missing:", entitled ? "full" : "preview", track.id);
-    return NextResponse.json({ error: { code: "audio_unavailable" } }, { status: 404 });
+  if (!entitled) {
+    const res = NextResponse.redirect(track.preview, 302);
+    res.headers.set("Cache-Control", "public, max-age=3600");
+    res.headers.set("X-MusicFast-Stream", "preview");
+    res.headers.set("X-Content-Type-Options", "nosniff");
+    return res;
   }
 
-  const headers = new Headers({
-    "Content-Type": "audio/mpeg",
-    "Accept-Ranges": "bytes",
-    "Cache-Control": entitled ? "private, no-store" : "public, max-age=3600",
-    "X-MusicFast-Stream": entitled ? "full" : "preview",
-    "X-Content-Type-Options": "nosniff",
-  });
-
-  const range = parseRangeHeader(request.headers.get("range"), data.length);
-  if (range === "unsatisfiable") {
-    headers.set("Content-Range", `bytes */${data.length}`);
-    return new Response(null, { status: 416, headers });
+  const signedUrl = await createSignedAudioUrl(track.audioPath, { ttlSeconds: STREAM_SIGNED_URL_TTL_SECONDS });
+  if (!signedUrl) {
+    console.error("[stream] storage signing unavailable:", track.id);
+    return NextResponse.json(
+      { error: { code: "audio_unavailable", message: "음원 저장소에 연결할 수 없어요. 잠시 후 다시 시도해 주세요." } },
+      { status: 503 },
+    );
   }
 
-  if (range) {
-    const chunk = data.subarray(range.start, range.end + 1);
-    headers.set("Content-Range", `bytes ${range.start}-${range.end}/${data.length}`);
-    headers.set("Content-Length", String(chunk.length));
-    return new Response(new Uint8Array(chunk), { status: 206, headers });
-  }
-
-  headers.set("Content-Length", String(data.length));
-  return new Response(new Uint8Array(data), { status: 200, headers });
+  const res = NextResponse.redirect(signedUrl, 302);
+  res.headers.set("Cache-Control", "private, no-store");
+  res.headers.set("X-MusicFast-Stream", "full");
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  return res;
 }

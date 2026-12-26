@@ -8,19 +8,15 @@ import { PlayButton } from "@/components/play-button";
 import { TrackBadge, TrackRow } from "@/components/track-row";
 import { UnlockButton } from "@/components/unlock-button";
 import {
-  TRACKS,
+  getSeries,
   getTrack,
   playlistsContaining,
   toPlayerQueue,
   toPlayerTrack,
-  tracksByVolume,
+  tracksBySeries,
 } from "@/lib/catalog";
 import { formatDuration } from "@/lib/format";
 import { getViewer } from "@/lib/server/viewer";
-
-export function generateStaticParams() {
-  return TRACKS.map((t) => ({ id: t.id }));
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -45,9 +41,13 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
   const viewer = await getViewer();
   const playerTrack = toPlayerTrack(track, viewer.access);
   const entitled = playerTrack.entitled;
-  const siblings = tracksByVolume(track.volume).filter((t) => t.id !== track.id);
-  const queue = toPlayerQueue([track, ...siblings], viewer.access);
+  const series = getSeries(track.series);
+  const siblings = tracksBySeries(track.series).filter((t) => t.id !== track.id);
+  const shownSiblings = siblings.slice(0, 12);
+  // Queue: this track first, then up to 49 more from the same series.
+  const queue = toPlayerQueue([track, ...siblings.slice(0, 49)], viewer.access);
   const relatedPlaylists = playlistsContaining(track.id);
+  const seriesHref = `/charts?series=${encodeURIComponent(track.series)}`;
 
   return (
     <div className="space-y-14 py-2">
@@ -56,8 +56,8 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
           차트
         </Link>
         <span className="mx-2">/</span>
-        <Link href={`/charts?volume=${track.volume}`} className="hover:text-paper">
-          Vol.{String(track.volume).padStart(2, "0")}
+        <Link href={seriesHref} className="hover:text-paper">
+          {series?.label ?? track.seriesLabel}
         </Link>
         <span className="mx-2">/</span>
         <span className="text-paper-dim">{track.title}</span>
@@ -82,7 +82,16 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
           </div>
           <h1 className="mt-3 font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{track.title}</h1>
           <p className="mt-2 text-sm text-paper-dim">
-            {track.artist} <span className="mx-1 text-paper-muted">·</span> Vol.{String(track.volume).padStart(2, "0")} #{track.no}
+            {track.artist} <span className="mx-1 text-paper-muted">·</span> {track.seriesLabel} #{track.no}
+            {series ? (
+              <>
+                {" "}
+                <span className="mx-1 text-paper-muted">·</span>{" "}
+                <Link href={seriesHref} className="text-amber hover:text-amber-soft">
+                  {series.title}
+                </Link>
+              </>
+            ) : null}
           </p>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-paper-dim">{track.description}</p>
 
@@ -161,12 +170,20 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
 
       {siblings.length > 0 ? (
         <section aria-labelledby="same-volume">
-          <p className="label text-amber">같은 볼륨</p>
-          <h2 id="same-volume" className="mt-1 mb-4 font-display text-2xl font-bold">
-            Vol.{String(track.volume).padStart(2, "0")}의 다른 곡
-          </h2>
-          <ul className="card divide-y divide-white/[0.05] p-1.5">
-            {siblings.map((t, i) => (
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="label text-amber">같은 시리즈</p>
+              <h2 id="same-volume" className="mt-1 font-display text-2xl font-bold">
+                {track.seriesLabel}의 다른 곡{" "}
+                <span className="text-base font-normal text-paper-muted">({siblings.length}곡)</span>
+              </h2>
+            </div>
+            <Link href={seriesHref} className="shrink-0 text-sm font-semibold text-amber hover:text-amber-soft">
+              전체 보기 →
+            </Link>
+          </div>
+          <ul className="card mt-4 divide-y divide-white/[0.05] p-1.5">
+            {shownSiblings.map((t, i) => (
               <TrackRow key={t.id} track={t} access={viewer.access} queue={queue} index={i} />
             ))}
           </ul>
@@ -174,8 +191,8 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
       ) : null}
 
       <p className="text-xs text-paper-muted">
-        <Link href="/charts" className="text-amber hover:text-amber-soft">
-          ← 차트로 돌아가기
+        <Link href={seriesHref} className="text-amber hover:text-amber-soft">
+          ← {track.seriesLabel} 전체 곡 보기
         </Link>
       </p>
     </div>

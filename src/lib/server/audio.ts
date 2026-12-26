@@ -1,14 +1,12 @@
-import path from "node:path";
-
-/** Full-length audio (entitlement required). Never under public/. */
-export function privateAudioPath(trackId: string): string {
-  return path.join(process.cwd(), "private-audio", `${trackId}.mp3`);
-}
-
-/** 42-second public preview clip. */
-export function previewAudioPath(trackId: string): string {
-  return path.join(process.cwd(), "public", "previews", `${trackId}.mp3`);
-}
+/**
+ * Pure helpers shared by the audio stream/download route handlers and tests.
+ *
+ * Audio bytes themselves live in Supabase Storage (see src/lib/server/storage.ts):
+ *   musicfast-audio     (private)  audio/<id>.mp3
+ *   musicfast-previews  (public)   previews/<id>.mp3
+ *   musicfast-covers    (public)   covers/<id>.jpg
+ * The route handlers sign (or redirect to) storage URLs after checking entitlement.
+ */
 
 export type ByteRange = { start: number; end: number };
 

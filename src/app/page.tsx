@@ -5,9 +5,11 @@ import { TrackBadge, TrackRow } from "@/components/track-row";
 import { CoinIcon, DownloadIcon, ListIcon } from "@/components/icons";
 import {
   PLAYLISTS,
+  TOTAL_TRACKS,
   VOLUMES,
   freeTracks,
   rankedTracks,
+  seriesByGroup,
   toPlayerQueue,
   toPlayerTrack,
   tracksByVolume,
@@ -25,6 +27,7 @@ export default async function HomePage() {
   const heroTrack = toPlayerTrack(hero, viewer.access);
   const free = freeTracks();
   const heroEntitled = heroTrack.entitled;
+  const collections = seriesByGroup("collections");
 
   return (
     <div className="space-y-16 pb-6">
@@ -87,7 +90,7 @@ export default async function HomePage() {
             </h2>
           </div>
           <Link href="/charts" className="shrink-0 text-sm font-semibold text-amber hover:text-amber-soft">
-            전체 차트 24곡 →
+            전체 {TOTAL_TRACKS.toLocaleString("en-US")}곡 보기 →
           </Link>
         </div>
         <ul className="card mt-5 divide-y divide-white/[0.05] p-1.5">
@@ -124,7 +127,9 @@ export default async function HomePage() {
           <h2 id="free-heading" className="mt-1 font-display text-2xl font-bold sm:text-3xl">
             로그인 없이 전체 감상
           </h2>
-          <p className="mt-2 text-sm text-paper-dim">볼륨마다 한 곡씩, 아무 제한 없이 끝까지 들을 수 있는 무료 공개곡 {free.length}곡.</p>
+          <p className="mt-2 text-sm text-paper-dim">
+            시리즈마다 한 곡씩, 아무 제한 없이 끝까지 들을 수 있는 무료 공개곡 {free.length}곡.
+          </p>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {free.map((track) => (
@@ -141,7 +146,8 @@ export default async function HomePage() {
             볼륨별로 듣기
           </h2>
           <p className="mt-2 text-sm text-paper-dim">
-            AiM 1,000곡 아카이브(Vol.01~Vol.10)에서 대표곡 24곡을 골라 담았습니다. 볼륨을 누르면 차트가 필터됩니다.
+            AiM 1,000곡 아카이브를 Vol.01~Vol.10 열 개 볼륨으로 나눠 담았습니다. 볼륨마다 100곡, 누르면 전체 카탈로그가 그 볼륨으로
+            필터됩니다.
           </p>
         </div>
         <div className="no-scrollbar mt-5 flex gap-3 overflow-x-auto pb-1">
@@ -150,7 +156,7 @@ export default async function HomePage() {
             return (
               <Link
                 key={v.volume}
-                href={`/charts?volume=${v.volume}`}
+                href={`/charts?series=vol${String(v.volume).padStart(2, "0")}`}
                 className="card group flex w-56 shrink-0 gap-3 p-3 transition-colors hover:border-amber/40"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -163,6 +169,38 @@ export default async function HomePage() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* Extra collections */}
+      <section aria-labelledby="collection-heading">
+        <div>
+          <p className="label text-amber">컬렉션</p>
+          <h2 id="collection-heading" className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+            볼륨 밖의 컬렉션
+          </h2>
+          <p className="mt-2 text-sm text-paper-dim">
+            첫 100곡 컬렉션, 가요, 성탄 이브·성탄 시리즈 찬양, Tunee A/B 테스트까지 — 모두 합쳐 {TOTAL_TRACKS.toLocaleString("en-US")}곡입니다.
+          </p>
+        </div>
+        <div className="no-scrollbar mt-5 flex gap-3 overflow-x-auto pb-1">
+          {collections.map((s) => (
+            <Link
+              key={s.code}
+              href={`/charts?series=${s.code}`}
+              className="card group flex w-64 shrink-0 gap-3 p-3 transition-colors hover:border-amber/40"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.cover} alt="" loading="lazy" className="h-16 w-16 rounded-lg object-cover" />
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] text-amber">
+                  {s.label} · {s.trackCount}곡
+                </p>
+                <p className="truncate text-sm font-semibold text-paper">{s.title}</p>
+                <p className="mt-0.5 truncate text-[11px] text-paper-muted">{s.genres}</p>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 

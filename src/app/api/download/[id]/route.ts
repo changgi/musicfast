@@ -1,10 +1,9 @@
-import { promises as fs } from "node:fs";
 import { NextResponse, type NextRequest } from "next/server";
 import { getTrack } from "@/lib/catalog";
 import { accessFromWallet, isTrackEntitled } from "@/lib/entitlement";
-import { attachmentDisposition, privateAudioPath } from "@/lib/server/audio";
 import { getCurrentUser } from "@/lib/server/supabase";
 import { getSupabaseAdminClient } from "@/lib/server/supabase-admin";
+import { createSignedAudioUrl, DOWNLOAD_SIGNED_URL_TTL_SECONDS } from "@/lib/server/storage";
 import { getUnlockedTrackIds, getWallet } from "@/lib/server/wallet";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +13,11 @@ export const dynamic = "force-dynamic";
  *
  *   not signed in            → 401
  *   signed in but not entitled → 402 locked
- *   free / pass / unlocked   → attachment (MP3) + a row in music_downloads
+ *   free / pass / unlocked   → 302 to a 120-second signed URL of the private
+ *                              musicfast-audio object, with
+ *                              Content-Disposition: attachment
+ *                              ("{no} {title} (AiM).mp3") set by Supabase Storage
+ *                              + a row in music_downloads (best effort)
  */
 export async function GET(_request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -40,14 +43,6 @@ export async function GET(_request: NextRequest, ctx: { params: Promise<{ id: st
     );
   }
 
-  let data: Buffer;
-  try {
-    data = await fs.readFile(privateAudioPath(track.id));
-  } catch {
-    console.error("[download] audio file missing:", track.id);
-    return NextResponse.json({ error: { code: "audio_unavailable" } }, { status: 404 });
-  }
-
   // License use record — best effort, never blocks the download.
   const admin = getSupabaseAdminClient();
   if (admin) {
@@ -60,13 +55,21 @@ export async function GET(_request: NextRequest, ctx: { params: Promise<{ id: st
   }
 
   const utf8Name = `${track.no} ${track.title} (AiM).mp3`;
-  const headers = new Headers({
-    "Content-Type": "audio/mpeg",
-    "Content-Length": String(data.length),
-    "Content-Disposition": attachmentDisposition(`${track.no}_AiM.mp3`, utf8Name),
-    "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff",
+  const signedUrl = await createSignedAudioUrl(track.audioPath, {
+    ttlSeconds: DOWNLOAD_SIGNED_URL_TTL_SECONDS,
+    download: utf8Name,
   });
+  if (!signedUrl) {
+    console.error("[download] storage signing unavailable:", track.id);
+    return NextResponse.json(
+      { error: { code: "audio_unavailable", message: "음원 저장소에 연결할 수 없어요. 잠시 후 다시 시도해 주세요." } },
+      { status: 503 },
+    );
+  }
 
-  return new Response(new Uint8Array(data), { status: 200, headers });
+  const res = NextResponse.redirect(signedUrl, 302);
+  res.headers.set("Cache-Control", "private, no-store");
+  res.headers.set("X-MusicFast-Download", "full");
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  return res;
 }
