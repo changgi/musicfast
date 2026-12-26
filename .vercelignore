@@ -1,0 +1,10 @@
+.git
+node_modules
+.next
+coverage
+.env
+.env.local
+.env*.local
+*.tsbuildinfo
+.vercel
+.DS_Store
