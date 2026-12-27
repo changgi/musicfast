@@ -33,7 +33,10 @@ export async function GET(_request: NextRequest, ctx: { params: Promise<{ id: st
 
   if (!entitled) {
     const res = NextResponse.redirect(track.preview, 302);
-    res.headers.set("Cache-Control", "public, max-age=3600");
+    // Never cache this redirect at a shared CDN: the decision depends on the
+    // request's session cookies, and a publicly cached preview would then be
+    // served to a signed-in listener who is entitled to the full track.
+    res.headers.set("Cache-Control", "private, no-store");
     res.headers.set("X-MusicFast-Stream", "preview");
     res.headers.set("X-Content-Type-Options", "nosniff");
     return res;
