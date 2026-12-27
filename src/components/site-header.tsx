@@ -8,6 +8,7 @@ const NAV = [
   { href: "/", label: "둘러보기" },
   { href: "/charts", label: "차트" },
   { href: "/playlists", label: "플레이리스트" },
+  { href: "/license", label: "라이선스" },
   { href: "/pricing", label: "요금제" },
 ];
 

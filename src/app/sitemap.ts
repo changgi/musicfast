@@ -6,11 +6,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.url.replace(/\/$/, "");
   const now = new Date();
 
-  const staticRoutes = ["", "/charts", "/playlists", "/pricing"].map((path) => ({
+  const staticRoutes = ["", "/charts", "/playlists", "/license", "/pricing"].map((path) => ({
     url: `${base}${path || "/"}`,
     lastModified: now,
     changeFrequency: "daily" as const,
-    priority: path === "" ? 1 : 0.7,
+    priority: path === "" ? 1 : path === "/license" ? 0.8 : 0.7,
   }));
 
   const trackRoutes = TRACKS.map((t) => ({

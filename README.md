@@ -30,6 +30,7 @@ AiM(송창기)이 AI로 만든 **1,117곡 전체**를 **무료 미리듣기 42�
 | 잠금 해제 | 곡당 **30코인** — 보너스 코인 먼저, 그다음 유료 코인 차감. 잠금 해제 시 전체 감상 + MP3 다운로드(개인 라이선스) |
 | 무제한 패스 | 30일 $9.99 · 365일 $49.99 — 기간 내 전곡 스트리밍·다운로드 |
 | 코인 팩 | 100코인 $4.99 · 300+30 $12.99 · 700+140 $24.99 |
+| 상업 라이선스 | `/license` — **BGM Creator 패스**($14.99/월 · $99/년) · **BGM Business 패스**($49.99/월 · $399/년) · **플레이리스트 번들 5종**(각 30곡 · $12.99 · 3개 $29.99) · **커스텀 BGM**($149 · 3곡 $390) · **수익배분 라이선스**($49 · 12개월 · 계약 기반 50% 배분) · 계약 12조항 · 청약철회·표시광고·AI 고지. `src/data/commercial-licensing.json`(번들 5×30곡 + 무료 상업용 BGM 3곡 후보). **2026-12-27 Polar 상품 미생성 → 전부 “오픈 준비중 · 사전 문의”(체크아웃 미사용)** |
 | 계정 | Supabase Auth — 매직 링크 + Google OAuth (`/login` → `/auth/callback`) |
 | 지갑 | 코인 지갑(유료/보너스), 패스 만료, 잠금 해제 목록, 다운로드 기록, 내 플레이리스트 |
 | 플레이리스트 | 큐레이션 8종 + 시리즈 자동 플레이리스트 15종 + 로그인 사용자의 내 플레이리스트(만들기·담기·빼기·삭제) |
@@ -47,7 +48,8 @@ src/
     charts/page.tsx            전체 카탈로그 — 검색·시리즈/장르/이용조건 필터·정렬·페이지네이션 (GET 폼, JS 없이 동작)
     tracks/[id]/page.tsx       곡 상세 — 잠금 해제 · 다운로드 · 가사(LRC) · 관련 플레이리스트 · 같은 시리즈 12곡
     playlists/…                큐레이션 8종 · 시리즈 자동 플레이리스트 15종 · 상세(전체 재생)
-    pricing/page.tsx           요금제 — 패스 2종 · 코인 팩 3종 · FAQ
+    pricing/page.tsx           요금제 — 패스 2종 · 코인 팩 3종 · 상업 라이선스 5종 · FAQ
+    license/page.tsx           상업 라이선스 — 5종 비교 · 번들 5종 · 무료 3곡 · 계약 12조항 · 고지 · 사전 문의
     me/page.tsx                내 정보 — 지갑 · 패스 · 잠금 해제한 곡 · 다운로드 · 내 플레이리스트
     login/ · auth/callback/    로그인 · 콜백
     api/
@@ -62,6 +64,7 @@ src/
   lib/
     catalog.ts                 src/data/catalog.json(1,117곡·15시리즈·10볼륨·8플레이리스트) 타입 접근 + queryTracks(검색·필터·정렬·페이지)
     plans.ts                   상품 5종 정의 · Polar 상품 ID env 매핑
+    commercial-licensing.ts    상업 라이선스 5종 · 번들·무료 3곡 JSON 접근 · 계약 12조항 · 고지 · 사전 문의 mailto 검증
     entitlement.ts             접근 판정(free/pass/unlocked/locked)
     lrc.ts                     LRC 파서 · 현재 가사 인덱스
     server/                    supabase(SSR/admin) · storage(서명 URL) · polar(서명·체크아웃) · polar-grants(웹훅 처리) · wallet · viewer · audio(순수 유틸)
@@ -118,7 +121,7 @@ RPC(security definer, service_role 전용): `music_find_user_by_email`, `music_g
 npm install
 cp .env.example .env.local   # 값 채우기
 npm run dev                  # http://localhost:3000
-npm run test                 # vitest (36 tests)
+npm run test                 # vitest (54 tests)
 npm run typecheck && npm run lint && npm run build
 ```
 
@@ -132,6 +135,8 @@ npm run typecheck && npm run lint && npm run build
 | `POLAR_ACCESS_TOKEN` | Polar org 토큰(checkouts:write) |
 | `POLAR_WEBHOOK_SECRET` | 웹훅 서명 검증 |
 | `POLAR_PRODUCT_ID_COINS_100` … `POLAR_PRODUCT_ID_PASS_365D` | 상품 ID 5개 |
+| `POLAR_PRODUCT_ID_BGM_CREATOR_MONTHLY` … `POLAR_PRODUCT_ID_REVENUE_SHARE` | 상업 라이선스 상품 ID 6개 — 2026-12-27 미생성(비어 있는 동안 `/pricing`·`/license`는 “오픈 준비중 · 사전 문의”, 체크아웃 미호출) |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | (선택) 상업 라이선스 사전 문의 공개 이메일 — 설정하면 사전 문의 버튼이 검증된 `mailto:` 링크로 열림 |
 
 ### DB 적용
 

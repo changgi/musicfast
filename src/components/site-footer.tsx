@@ -29,6 +29,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/license" className="hover:text-paper">
+                상업 라이선스
+              </Link>
+            </li>
+            <li>
               <Link href="/pricing" className="hover:text-paper">
                 요금제
               </Link>
@@ -38,7 +43,8 @@ export function SiteFooter() {
         <div>
           <p className="label">안내</p>
           <ul className="mt-3 space-y-2 text-xs leading-relaxed text-paper-muted">
-            <li>미리듣기 {site.artist} 곡당 {42}초 · 전체 감상과 MP3 다운로드는 곡별 30코인 또는 무제한 패스.</li>
+            <li>미리듣기 {site.artist} 곡당 {42}초 · 전체 감상과 MP3 다운로드는 곡별 30코인 또는 무제한 패스(개인용).</li>
+            <li>수익화 채널·매장·광고 등 상업 이용은 상업 라이선스가 필요합니다.</li>
             <li>결제는 Polar.sh 보안 체크아웃(USD)으로 처리됩니다.</li>
             <li>모든 음원은 {site.author}(AiM)의 창작 AI 음원입니다.</li>
           </ul>

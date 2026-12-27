@@ -1,7 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckoutButton } from "@/components/checkout-button";
+import { CommercialCta } from "@/components/commercial-cta";
 import { CheckIcon, CoinIcon } from "@/components/icons";
+import {
+  BUNDLES,
+  BUNDLE_MULTI,
+  BUNDLE_TRACK_COUNT,
+  CUSTOM_BGM,
+  COMMERCIAL_PASSES,
+  LEAD_MAGNET,
+  REVENUE_SHARE_LICENSE,
+  bundleCover,
+  formatUsdShort,
+  leadMagnetTracks,
+} from "@/lib/commercial-licensing";
+import { TOTAL_TRACKS, getSeries } from "@/lib/catalog";
 import { formatKrw, formatUsd, isPassActive } from "@/lib/format";
 import { COIN_PACKS, DEFAULT_UNLOCK_COST, PASS_PLANS } from "@/lib/plans";
 import { totalCoins } from "@/lib/server/access";
@@ -16,6 +30,8 @@ export default async function PricingPage() {
   const viewer = await getViewer();
   const wallet = viewer.wallet;
   const passActive = isPassActive(wallet?.passExpiresAt ?? null);
+  const leadTracks = leadMagnetTracks();
+  const librarySize = TOTAL_TRACKS.toLocaleString("en-US");
 
   return (
     <div className="space-y-14 py-2">
@@ -141,6 +157,158 @@ export default async function PricingPage() {
         </div>
       </section>
 
+      {/* Commercial licensing */}
+      <section aria-labelledby="commercial-heading" className="space-y-8">
+        <div>
+          <p className="label text-amber">상업 라이선스</p>
+          <h2 id="commercial-heading" className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+            유튜브 · 매장 · 광고에 쓰는 BGM 상업 라이선스
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-paper-dim">
+            위의 코인 · 무제한 패스는 개인 감상과 개인 창작물용입니다. 수익화 채널 · 매장 재생 · 광고 · 앱 · 게임 · 행사처럼 상업적으로 쓰려면
+            계약 기반 상업 라이선스가 필요합니다.{" "}
+            <Link href="/license" className="font-semibold text-amber underline underline-offset-2 hover:text-amber-soft">
+              라이선스 계약 · 허용 범위 전문 보기 →
+            </Link>
+          </p>
+          <p className="mt-3 rounded-xl border border-amber/25 bg-amber/[0.06] px-4 py-3 text-xs leading-relaxed text-amber-soft">
+            상업 라이선스 상품은 Polar 체크아웃 <strong>오픈 준비중</strong>입니다. 아래 가격은 오픈 예정 가격이며, 지금은 결제가 진행되지
+            않습니다. 결제·세금은 Polar.sh(Merchant of Record)에서 USD로 청구되고 원화(₩)는 참고 표시입니다.
+          </p>
+        </div>
+
+        {/* BGM passes */}
+        <div>
+          <h3 className="font-display text-xl font-bold">BGM 패스 2종 — 카탈로그 {librarySize}곡 전체</h3>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {COMMERCIAL_PASSES.map((pass) => (
+              <div key={pass.key} className={`card relative p-6 ${pass.badge ? "border-amber/40" : ""}`}>
+                {pass.badge ? (
+                  <span className="absolute right-5 top-5 rounded-full bg-amber px-2.5 py-0.5 text-[11px] font-bold text-ink-900">
+                    {pass.badge}
+                  </span>
+                ) : null}
+                <p className="font-display text-2xl font-bold">{pass.name}</p>
+                <p className="mt-1 text-xs text-paper-muted">{pass.audience}</p>
+                <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-display text-3xl font-bold text-amber">{formatUsdShort(pass.monthlyUsd)}</span>
+                  <span className="text-xs text-paper-muted">/월 · {formatKrw(pass.monthlyKrw)}</span>
+                </p>
+                <p className="mt-1 text-sm text-paper-dim">
+                  연 결제 <strong className="text-paper">{formatUsdShort(pass.yearlyUsd)}</strong> ({formatKrw(pass.yearlyKrw)})
+                </p>
+                <ul className="mt-4 space-y-2 text-sm text-paper-dim">
+                  {pass.features.map((feature) => (
+                    <li key={feature} className="flex gap-2">
+                      <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-5">
+                  <CommercialCta label={`${pass.name} 오픈 준비중 · 사전 문의`} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Playlist bundles */}
+        <div>
+          <h3 className="font-display text-xl font-bold">
+            플레이리스트 번들 5종 — 각 {BUNDLE_TRACK_COUNT}곡 · {formatUsdShort(BUNDLES[0].priceUsd)}
+          </h3>
+          <p className="mt-1 text-sm text-paper-dim">
+            무드별 {BUNDLE_TRACK_COUNT}곡 팩(MP3 + 커버 + 가사/LRC, 크리에이터 1채널 상업 이용 포함). {BUNDLE_MULTI.quantity}개를 고르면{" "}
+            {formatUsdShort(BUNDLE_MULTI.priceUsd)} ({formatKrw(BUNDLE_MULTI.priceKrw)})입니다.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {BUNDLES.map((bundle) => (
+              <div key={bundle.slug} className="card flex flex-col overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={bundleCover(bundle)} alt={`${bundle.title} 커버`} className="aspect-[16/9] w-full object-cover" />
+                <div className="flex flex-1 flex-col p-5">
+                  <p className="label text-amber">
+                    {getSeries(bundle.series)?.label ?? `Vol.${String(bundle.volume).padStart(2, "0")}`} · {BUNDLE_TRACK_COUNT}곡
+                  </p>
+                  <p className="mt-1 font-display text-lg font-bold">{bundle.title}</p>
+                  <p className="mt-1 text-xs text-paper-muted">{bundle.tagline}</p>
+                  <p className="mt-3 text-sm text-paper-dim">
+                    <span className="font-display text-xl font-bold text-amber">{formatUsdShort(bundle.priceUsd)}</span>{" "}
+                    <span className="text-xs text-paper-muted">{formatKrw(bundle.priceKrw)}</span>
+                  </p>
+                  <div className="mt-4 flex-1" />
+                  <CommercialCta label={`${bundle.title} 오픈 준비중 · 사전 문의`} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Custom BGM + revenue-share */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="card p-6">
+            <p className="font-display text-xl font-bold">{CUSTOM_BGM.name}</p>
+            <p className="mt-1 text-xs text-paper-muted">{CUSTOM_BGM.audience}</p>
+            <p className="mt-3 text-sm text-paper-dim">{CUSTOM_BGM.description}</p>
+            <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+              <span className="font-display text-2xl font-bold text-amber">1곡 {formatUsdShort(CUSTOM_BGM.oneTrackUsd)}</span>
+              <span className="text-xs text-paper-muted">
+                {formatKrw(CUSTOM_BGM.oneTrackKrw)} · 3곡 {formatUsdShort(CUSTOM_BGM.threeTrackUsd)} ({formatKrw(CUSTOM_BGM.threeTrackKrw)})
+              </span>
+            </p>
+            <p className="mt-2 text-xs text-paper-muted">{CUSTOM_BGM.features.join(" · ")}</p>
+            <div className="mt-4">
+              <CommercialCta label={`${CUSTOM_BGM.name} 오픈 준비중 · 사전 문의`} />
+            </div>
+          </div>
+          <div className="card border-amber/25 p-6">
+            <p className="label text-amber">계약 기반 50% 배분</p>
+            <p className="mt-1 font-display text-xl font-bold">{REVENUE_SHARE_LICENSE.name}</p>
+            <p className="mt-1 text-xs text-paper-muted">{REVENUE_SHARE_LICENSE.audience}</p>
+            <p className="mt-3 text-sm text-paper-dim">{REVENUE_SHARE_LICENSE.description}</p>
+            <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+              <span className="font-display text-2xl font-bold text-amber">{formatUsdShort(REVENUE_SHARE_LICENSE.priceUsd)}</span>
+              <span className="text-xs text-paper-muted">
+                / {REVENUE_SHARE_LICENSE.termMonths}개월 · {formatKrw(REVENUE_SHARE_LICENSE.priceKrw)}
+              </span>
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-paper-muted">
+              수익배분 라이선스는 계약에 기반한 정산 약정이며, 권리 양도나 등록·독점을 주장하지 않습니다.
+            </p>
+            <div className="mt-4">
+              <CommercialCta label={`${REVENUE_SHARE_LICENSE.shortName} 오픈 준비중 · 사전 문의`} />
+            </div>
+          </div>
+        </div>
+
+        {/* Free lead magnet */}
+        <div className="card p-6">
+          <p className="label text-amber">무료로 먼저 써 보기</p>
+          <p className="mt-1 font-display text-xl font-bold">{LEAD_MAGNET.title}</p>
+          <p className="mt-1 text-sm text-paper-dim">{LEAD_MAGNET.summary}</p>
+          <ul className="mt-4 grid gap-3 md:grid-cols-3">
+            {leadTracks.map(({ track, role, useCase }) => (
+              <li key={track.id} className="flex gap-3 rounded-xl border border-white/[0.07] bg-ink-700 p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={track.cover} alt={`${track.title} 커버`} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-paper">{track.title}</p>
+                  <p className="mt-0.5 text-xs text-amber-soft">{role}</p>
+                  <p className="mt-0.5 text-xs text-paper-muted">{useCase}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-paper-muted">
+            {LEAD_MAGNET.downloadNote}{" "}
+            <Link href="/license#free-bgm" className="font-semibold text-amber underline underline-offset-2 hover:text-amber-soft">
+              무료 3곡 · 계약 안내 보기 →
+            </Link>
+          </p>
+        </div>
+      </section>
+
       {/* FAQ */}
       <section aria-labelledby="faq-heading" className="card p-6 sm:p-8">
         <p className="label text-amber">자주 묻는 질문</p>
@@ -169,7 +337,11 @@ export default async function PricingPage() {
           <div>
             <dt className="font-semibold text-paper">다운로드한 MP3는 어떻게 쓸 수 있나요?</dt>
             <dd className="mt-1 leading-relaxed text-paper-dim">
-              개인 감상과 개인 창작물의 배경음악 등 개인용 라이선스입니다. 재판매·음원 등록 등 상업적 재배포는 별도 문의가 필요합니다.
+              개인 감상과 개인 창작물의 배경음악 등 개인용 라이선스입니다. 수익화 채널·매장 재생·광고 등 상업 이용과 재판매·음원 등록은{" "}
+              <Link href="/license" className="font-semibold text-amber underline underline-offset-2">
+                상업 라이선스
+              </Link>
+              가 따로 필요합니다.
             </dd>
           </div>
           <div>
