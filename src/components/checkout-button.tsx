@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { isAllowedCheckoutUrl } from "@/lib/checkout-url";
 import type { ProductKind } from "@/lib/plans";
 
 export function CheckoutButton({
@@ -34,7 +35,12 @@ export function CheckoutButton({
         | { url?: string; error?: { code?: string; message?: string } }
         | null;
       if (res.ok && data?.url) {
-        window.location.href = data.url;
+        if (!isAllowedCheckoutUrl(data.url)) {
+          setError("결제 페이지 주소를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.");
+          setBusy(false);
+          return;
+        }
+        window.location.href = data.url;  // nextsast:ignore KR-GOV-KISA-5-02-OPEN-REDIRECT — isAllowedCheckoutUrl 로 https·polar.sh 호스트를 확인한 주소만 이동
         return;
       }
       if (res.status === 401) {

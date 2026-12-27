@@ -8,7 +8,7 @@ const NEXT_COOKIE = "mf_next";
 
 function rememberNext(next: string) {
   try {
-    document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=900; samesite=lax`;
+    document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=900; samesite=lax${window.location.protocol === "https:" ? "; secure" : ""}`;  // nextsast:ignore ULTRA-SESS-001 — 로그인 후 복귀 전용 보조 쿠키(세션 아님·JS 가 읽어야 해 HttpOnly 불가, Secure 는 https 에서 부여)
   } catch {
     // cookie is optional — callback falls back to /me
   }

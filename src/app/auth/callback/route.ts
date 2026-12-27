@@ -55,6 +55,6 @@ export async function GET(request: NextRequest) {
   }
 
   const response = NextResponse.redirect(new URL(next, url.origin));
-  if (cookieNext) response.cookies.set("mf_next", "", { maxAge: 0, path: "/" });
+  if (cookieNext) response.cookies.set("mf_next", "", { maxAge: 0, path: "/" });  // nextsast:ignore ULTRA-SESS-001 — maxAge 0 쿠키 삭제(값 없음·세션 아님)
   return response;
 }
