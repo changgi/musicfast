@@ -89,7 +89,7 @@ export default async function ChartsPage({ searchParams }: { searchParams?: Prom
       </p>
 
       {/* Search + filters (plain GET form — works without JavaScript) */}
-      <form action="/charts" method="get" className="card mt-5 grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_repeat(4,auto)] md:items-center">
+      <form action="/charts" method="get" className="card mt-5 grid min-w-0 grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(0,1fr)_repeat(4,auto)] md:items-center">
         <label className="sr-only" htmlFor="catalog-q">
           검색어
         </label>
@@ -100,7 +100,7 @@ export default async function ChartsPage({ searchParams }: { searchParams?: Prom
           defaultValue={result.q}
           maxLength={80}
           placeholder="제목 · 가사 · 태그 검색 (예: 새벽, 이별, 시티팝)"
-          className="w-full rounded-xl border border-white/15 bg-ink-900 px-3.5 py-2.5 text-sm text-paper placeholder:text-paper-muted focus:border-amber focus:outline-none"
+          className="w-full min-w-0 max-w-full rounded-xl border border-white/15 bg-ink-900 px-3.5 py-2.5 text-sm text-paper placeholder:text-paper-muted focus:border-amber focus:outline-none"
         />
         <label className="sr-only" htmlFor="catalog-series">
           시리즈
@@ -109,7 +109,7 @@ export default async function ChartsPage({ searchParams }: { searchParams?: Prom
           id="catalog-series"
           name="series"
           defaultValue={result.series}
-          className="rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none"
+          className="w-full min-w-0 max-w-full rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none md:w-auto"
         >
           <option value="">전체 시리즈</option>
           {SERIES.map((s) => (
@@ -125,7 +125,7 @@ export default async function ChartsPage({ searchParams }: { searchParams?: Prom
           id="catalog-genre"
           name="genre"
           defaultValue={result.genre}
-          className="rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none"
+          className="w-full min-w-0 max-w-full rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none md:w-auto"
         >
           <option value="">전체 장르</option>
           {genres.map((g) => (
@@ -141,13 +141,13 @@ export default async function ChartsPage({ searchParams }: { searchParams?: Prom
           id="catalog-access"
           name="access"
           defaultValue={result.access}
-          className="rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none"
+          className="w-full min-w-0 max-w-full rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none md:w-auto"
         >
           <option value="">전체 (무료·잠금)</option>
           <option value="free">무료 공개</option>
           <option value="coin">코인 잠금 (30코인)</option>
         </select>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <label className="sr-only" htmlFor="catalog-sort">
             정렬
           </label>
@@ -155,7 +155,7 @@ export default async function ChartsPage({ searchParams }: { searchParams?: Prom
             id="catalog-sort"
             name="sort"
             defaultValue={result.sort}
-            className="rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none"
+            className="w-full min-w-0 max-w-full rounded-xl border border-white/15 bg-ink-900 px-3 py-2.5 text-sm text-paper focus:border-amber focus:outline-none md:w-auto"
           >
             <option value="order">아카이브 순</option>
             <option value="new">최신순</option>
