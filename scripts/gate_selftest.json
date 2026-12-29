@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "_note": "게이트 결함 주입 자기시험 스펙 — musicfast(Next.js 16 + Supabase + Polar 음원 스트리밍·라이선스 스토어). '결함이 있을 때 빨강 / 없을 때 초록'을 한 쌍으로 둔다. 실행: python3 scripts/gate_selftest.py (scripts/ 기준 ../ 가 저장소 뿌리, node 22+ 와 npm 이 PATH 에 있고 npm ci 로 설치된 node_modules 가 있어야 한다). 게이트는 npm test(vitest run) — 8개 시험 파일 54검사. 실측(2026-12-29): Test Files 8 passed · Tests 54 passed · 0 failed.",
+  "root": "..",
+  "timeout": 180,
+  "cases": [
+    {
+      "id": "clean-vitest",
+      "why": "망가뜨리지 않은 상태에서 vitest 시험 8파일 54개가 모두 통과해 초록인가",
+      "requires": [
+        "command:npm",
+        "file:node_modules/vitest/vitest.mjs"
+      ],
+      "mutations": [],
+      "gate": "npm test",
+      "expect": {
+        "exit": "zero",
+        "output_has": [
+          "54 passed"
+        ]
+      }
+    },
+    {
+      "id": "checkout-url-allowlist-opened",
+      "why": "isAllowedCheckoutUrl 의 polar.sh 호스트 허용 목록을 전부 허용으로 바꾸면(열린 리다이렉트 회귀 · KR-GOV-KISA-5-02-OPEN-REDIRECT) 시험이 0이 아닌 코드로 멈추는가",
+      "requires": [
+        "command:npm",
+        "file:node_modules/vitest/vitest.mjs"
+      ],
+      "mutations": [
+        {
+          "file": "src/lib/checkout-url.ts",
+          "find": "return host === \"polar.sh\" || host.endsWith(\".polar.sh\");",
+          "replace": "return true; // mutation — every host allowed"
+        }
+      ],
+      "gate": "npm test",
+      "expect": {
+        "exit": "nonzero"
+      }
+    },
+    {
+      "id": "coin-price-changed",
+      "why": "카탈로그 잠금 해제 코인 단가(30)를 25로 바꾸면(잠긴 곡의 단가와 카탈로그가 어긋나는 회귀) 시험이 멈추는가",
+      "requires": [
+        "command:npm",
+        "file:node_modules/vitest/vitest.mjs"
+      ],
+      "mutations": [
+        {
+          "file": "src/data/catalog.json",
+          "find": " \"coinPrice\": 30,\n \"previewSeconds\": 42,",
+          "replace": " \"coinPrice\": 25,\n \"previewSeconds\": 42,"
+        }
+      ],
+      "gate": "npm test",
+      "expect": {
+        "exit": "nonzero"
+      }
+    },
+    {
+      "id": "lrc-active-line-drift",
+      "why": "LRC 활성 가사 줄 판정의 시각 여유(0.05초)를 -5초로 바꾸면(현재 가사 강조가 어긋나는 회귀) 시험이 멈추는가",
+      "requires": [
+        "command:npm",
+        "file:node_modules/vitest/vitest.mjs"
+      ],
+      "mutations": [
+        {
+          "file": "src/lib/lrc.ts",
+          "find": "if (lines[i].time <= time + 0.05) idx = i;",
+          "replace": "if (lines[i].time <= time - 5) idx = i;"
+        }
+      ],
+      "gate": "npm test",
+      "expect": {
+        "exit": "nonzero"
+      }
+    },
+    {
+      "id": "pass-entitlement-removed",
+      "why": "패스 이용 중인 사용자의 전체 감상·다운로드 자격(passActive)을 막으면(유료 패스 구매자가 잠기는 회귀) 시험이 멈추는가",
+      "requires": [
+        "command:npm",
+        "file:node_modules/vitest/vitest.mjs"
+      ],
+      "mutations": [
+        {
+          "file": "src/lib/entitlement.ts",
+          "find": "  if (access.passActive) return true;",
+          "replace": "  if (access.passActive) return false;"
+        }
+      ],
+      "gate": "npm test",
+      "expect": {
+        "exit": "nonzero"
+      }
+    },
+    {
+      "id": "webhook-replay-window-removed",
+      "why": "polar.ts 웹훅 서명 검증에서 타임스탬프 재전송 창(5분)을 빼면(오래된 웹훅을 다시 재생해도 통과하는 회귀 · CWE-294) 시험이 멈추는가",
+      "requires": [
+        "command:npm",
+        "file:node_modules/vitest/vitest.mjs"
+      ],
+      "mutations": [
+        {
+          "file": "src/lib/server/polar.ts",
+          "find": "if (Math.abs(nowSeconds - timestamp) > toleranceSeconds) return false;",
+          "replace": "// replay window removed (mutation)"
+        }
+      ],
+      "gate": "npm test",
+      "expect": {
+        "exit": "nonzero"
+      }
+    },
+    {
+      "id": "page-size-changed",
+      "why": "카탈로그 페이지 크기(PAGE_SIZE 24)를 25로 바꾸면(47페이지 페이지네이션 계약이 깨지는 회귀) 시험이 멈추는가",
+      "requires": [
+        "command:npm",
+        "file:node_modules/vitest/vitest.mjs"
+      ],
+      "mutations": [
+        {
+          "file": "src/lib/catalog.ts",
+          "find": "export const PAGE_SIZE = 24;",
+          "replace": "export const PAGE_SIZE = 25;"
+        }
+      ],
+      "gate": "npm test",
+      "expect": {
+        "exit": "nonzero"
+      }
+    }
+  ]
+}

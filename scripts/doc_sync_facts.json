@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "updated": "2026-12-29",
+  "note": "문서에 적힌 수치의 '지금 값'과 '지난 값'. 지난 값이 현재 주장으로 남아 있으면 scripts/verify_doc_sync.py 가 잡는다. 값은 README.md 와 저장소 실물(src/data/catalog.json · src/lib/plans.ts · supabase/migrations · 시험 파일)에서 다시 잰 것만 적는다(2026-12-29).",
+  "scan": [
+    "README.md"
+  ],
+  "history_window_lines": 6,
+  "history_markers": [
+    "\\b20\\d{2}-\\d{2}-\\d{2}\\b",
+    "\\b[0-9a-f]{7,40}\\b"
+  ],
+  "keep_marker": "doc-sync:keep",
+  "exempt_files": {},
+  "history_files": {},
+  "facts": [
+    {
+      "id": "total-tracks",
+      "project": "musicfast",
+      "label": "카탈로그 전체 곡 수 (src/data/catalog.json totalTracks)",
+      "value": "1,117",
+      "as_of": "2026-12-29",
+      "source": "README 「1,117곡 전체」 · 「카탈로그 (1,117곡)」 · 「카탈로그 브라우저 /charts — 1,117곡」 ↔ catalog.json totalTracks = 1117 · tracks 길이 1117",
+      "stale": [
+        "1,100곡 전체",
+        "1,102곡 전체",
+        "1,110곡",
+        "1,120곡"
+      ],
+      "severity": "fail",
+      "why": "곡을 더하거나 빼면서 README 의 1,117곡 표기를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "json_value",
+        "path": "src/data/catalog.json",
+        "field": "totalTracks"
+      }
+    },
+    {
+      "id": "free-tracks",
+      "project": "musicfast",
+      "label": "무료 공개 곡 수 (catalog.json tracks[free=true])",
+      "value": "15",
+      "as_of": "2026-12-29",
+      "source": "README 「무료 공개 15곡」 · 「무료 공개 15곡은 전체 감상 무료」 ↔ catalog.json tracks 중 free = true 15곡 (시리즈마다 1곡)",
+      "stale": [
+        "무료 공개 14곡",
+        "무료 공개 16곡",
+        "무료 16곡"
+      ],
+      "severity": "fail",
+      "why": "무료 곡을 바꾸면서 README 의 무료 공개 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"import json;print(sum(1 for t in json.load(open('src/data/catalog.json'))['tracks'] if t.get('free')))\""
+      }
+    },
+    {
+      "id": "coin-price",
+      "project": "musicfast",
+      "label": "곡 잠금 해제 코인 (catalog.json coinPrice · plans.ts DEFAULT_UNLOCK_COST)",
+      "value": "30",
+      "as_of": "2026-12-29",
+      "source": "README 「코인 잠금 해제(30코인)」 · 「곡당 30코인」 ↔ catalog.json coinPrice = 30",
+      "stale": [
+        "20코인",
+        "40코인",
+        "50코인"
+      ],
+      "severity": "fail",
+      "why": "잠금 해제 단가를 바꾸면서 README 의 코인 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "json_value",
+        "path": "src/data/catalog.json",
+        "field": "coinPrice"
+      }
+    },
+    {
+      "id": "preview-seconds",
+      "project": "musicfast",
+      "label": "무료 미리듣기 길이(초) (catalog.json previewSeconds)",
+      "value": "42",
+      "as_of": "2026-12-29",
+      "source": "README 「무료 미리듣기 42초」 · 「모든 곡 첫 42초 무료」 ↔ catalog.json previewSeconds = 42",
+      "stale": [
+        "30초 미리듣기",
+        "40초 미리듣기",
+        "45초 미리듣기"
+      ],
+      "severity": "fail",
+      "why": "미리듣기 길이를 바꾸면서 README 의 초 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "json_value",
+        "path": "src/data/catalog.json",
+        "field": "previewSeconds"
+      }
+    },
+    {
+      "id": "series-count",
+      "project": "musicfast",
+      "label": "카탈로그 시리즈 수 (catalog.json series)",
+      "value": "15",
+      "as_of": "2026-12-29",
+      "source": "README 「시리즈(15)」 · 「시리즈 자동 플레이리스트 15종」 ↔ catalog.json series 길이 15",
+      "stale": [
+        "시리즈(14)",
+        "시리즈(16)",
+        "시리즈 14종",
+        "시리즈 16종"
+      ],
+      "severity": "fail",
+      "why": "시리즈를 더하거나 빼면서 README 의 시리즈 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "json_len",
+        "path": "src/data/catalog.json",
+        "field": "series"
+      }
+    },
+    {
+      "id": "genres",
+      "project": "musicfast",
+      "label": "카탈로그 장르 수 (catalog.json tracks[].genre 고유값)",
+      "value": "63",
+      "as_of": "2026-12-29",
+      "source": "README 「장르(63)」 ↔ catalog.json tracks 의 genre 고유값 63개",
+      "stale": [
+        "장르(62)",
+        "장르(64)"
+      ],
+      "severity": "fail",
+      "why": "장르를 더하거나 빼면서 README 의 장르 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"import json;print(len({t['genre'] for t in json.load(open('src/data/catalog.json'))['tracks']}))\""
+      }
+    },
+    {
+      "id": "lrc-tracks",
+      "project": "musicfast",
+      "label": "LRC 타임코드 가사가 있는 곡 수 (catalog.json tracks[].lrc)",
+      "value": "1,105",
+      "as_of": "2026-12-29",
+      "source": "README 「가사: 1,105곡 LRC 타임코드(1,000 + 100 + kayo 5)」 ↔ catalog.json tracks 중 lrc 가 있는 곡 = 1105",
+      "stale": [
+        "1,100곡 LRC",
+        "1,110곡 LRC",
+        "1,104곡 LRC"
+      ],
+      "severity": "fail",
+      "why": "LRC 가사를 더하거나 빼면서 README 의 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"import json;print(sum(1 for t in json.load(open('src/data/catalog.json'))['tracks'] if t.get('lrc')))\""
+      }
+    },
+    {
+      "id": "vitest-tests",
+      "project": "musicfast",
+      "label": "Vitest 시험 수 (src/**/*.test.ts — npm test)",
+      "value": "54",
+      "as_of": "2026-12-29",
+      "source": "README 「npm run test # vitest (54 tests)」 ↔ npm test → Test Files 8 passed · Tests 54 passed (0 failed)",
+      "stale": [
+        "53 tests",
+        "55 tests",
+        "48 tests"
+      ],
+      "severity": "fail",
+      "why": "시험을 더하거나 빼면서 README 의 vitest 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"import pathlib;print(sum(1 for p in pathlib.Path('src').rglob('*.test.ts') for l in p.read_text(encoding='utf-8').splitlines() if l.strip().startswith('it(')))\""
+      }
+    },
+    {
+      "id": "migrations",
+      "project": "musicfast",
+      "label": "Supabase 마이그레이션 수 (supabase/migrations/*.sql)",
+      "value": "2",
+      "as_of": "2026-12-29",
+      "source": "README 「supabase/migrations/0001_music_init.sql」 · 「supabase/migrations/0002_music_tracks.sql」 ↔ supabase/migrations/*.sql = 2개",
+      "stale": [
+        "0001~0003",
+        "3 migrations"
+      ],
+      "severity": "fail",
+      "why": "마이그레이션을 더하거나 빼면서 README 의 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "file_count",
+        "path": "supabase/migrations/*.sql"
+      }
+    },
+    {
+      "id": "plans",
+      "project": "musicfast",
+      "label": "Polar 상품 수 (src/lib/plans.ts PRODUCT_KINDS)",
+      "value": "5",
+      "as_of": "2026-12-29",
+      "source": "README 「Polar 체크아웃 생성 (상품 5종)」 · 「상품 5종 정의」 ↔ PRODUCT_KINDS = coins_100 · coins_300 · coins_700 · pass_30d · pass_365d = 5",
+      "stale": [
+        "상품 4종",
+        "상품 6종"
+      ],
+      "severity": "fail",
+      "why": "상품을 더하거나 빼면서 README 의 상품 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"import pathlib;t=pathlib.Path('src/lib/plans.ts').read_text(encoding='utf-8');b=t.split('export const PRODUCT_KINDS = [')[1].split('] as const;')[0];print(len([x for x in b.split(',') if x.strip()]))\""
+      }
+    }
+  ]
+}
