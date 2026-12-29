@@ -156,13 +156,18 @@
       "id": "vitest-tests",
       "project": "musicfast",
       "label": "Vitest 시험 수 (src/**/*.test.ts — npm test)",
-      "value": "54",
+      "value": "68",
       "as_of": "2026-12-29",
-      "source": "README 「npm run test # vitest (54 tests)」 ↔ npm test → Test Files 8 passed · Tests 54 passed (0 failed)",
+      "source": "README 「npm run test # vitest (68 tests)」 ↔ npm test → Test Files 9 passed · Tests 68 passed (0 failed)",
       "stale": [
         "53 tests",
         "55 tests",
-        "48 tests"
+        "48 tests",
+        "54개",
+        "54 tests",
+        "54/54",
+        "54검사",
+        "**54**"
       ],
       "severity": "fail",
       "why": "시험을 더하거나 빼면서 README 의 vitest 수를 안 고치면 어긋난다.",

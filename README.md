@@ -122,7 +122,7 @@ RPC(security definer, service_role 전용): `music_find_user_by_email`, `music_g
 npm install
 cp .env.example .env.local   # 값 채우기
 npm run dev                  # http://localhost:3000
-npm run test                 # vitest (54 tests)
+npm run test                 # vitest (68 tests)
 npm run typecheck && npm run lint && npm run build
 ```
 
@@ -162,11 +162,20 @@ python3 ../_work/bulk/upload_assets.py --threads 16     # 1,117곡 ≈ 5.1 GB, �
 python3 ../_work/bulk/sync_db_tracks.py
 ```
 
+## 🛡️ 보안 방어 계층 (Firewall Map+ v5.0.0)
+
+[Firewall Map+](https://changgi.github.io/opnsense-firewall-map-plus/) 전 조직 보안 관제와 짝을 이루는 애플리케이션 방어선입니다. `src/proxy.ts`(Next.js 16 proxy)와 `next.config.ts` 가 `src/lib/security/defense.ts` 를 함께 씁니다.
+
+- **보안 헤더 8종** — `Strict-Transport-Security`(max-age=63072000; includeSubDomains; preload) · `Content-Security-Policy`(frame-ancestors 'none') · `X-Frame-Options: DENY` · `X-Content-Type-Options: nosniff` · `Referrer-Policy` · `Permissions-Policy` · `Cross-Origin-Opener-Policy` · `X-DNS-Prefetch-Control`, `poweredByHeader: false`
+- **스캐너·공격 차단 8규칙(FMD-01~FMD-08)** — `/.env`·`/.git`·`/wp-login.php`·`*.php`·경로 순회·SQLi/XSS 프로브·민감 백업 파일·스캐너 User-Agent → `403` JSON, 같은 출처가 60초에 30회를 넘으면 `429` + `Retry-After`
+- **상태 엔드포인트** — `GET /api/security/status` (적용 헤더·규칙·차단 집계, 비밀값 없음)
+- **회귀 시험** — `src/lib/security/defense.test.ts` (14검사)
+
 ## 게이트 (자기시험 · 문서 수치)
 
 `.github/workflows/ci.yml` — push·PR `main` 마다 lint·typecheck·test·build 뒤 두 게이트 단계를 돌립니다(Node 22 · Python 3.12).
 
-- 게이트 자기시험 — `python3 scripts/gate_selftest.py`: 코드에 결함을 넣어 `npm test`(vitest 8파일 54검사)가 실제로 0이 아닌 코드로 멈추는지 7케이스(깨끗한 상태 + Polar 체크아웃 URL 허용 목록 제거 · 곡 잠금 코인 단가 변경 · LRC 활성 줄 계산 변경 · 패스 자격 판정 제거 · Polar 웹훅 재전송 창 제거 · 페이지 크기 변경)
-- 문서–코드 수치 동기화 — `python3 scripts/verify_doc_sync.py --gate`: README.md 의 수치를 저장소 실물과 대조 — 전체 **1,117**곡 · 무료 공개 **15**곡 · 잠금 해제 **30**코인 · 미리듣기 **42**초 · 시리즈 **15** · 장르 **63** · LRC **1,105**곡 · Vitest **54**검사 · 마이그레이션 **2**개 · 상품 **5**종
+- 게이트 자기시험 — `python3 scripts/gate_selftest.py`: 코드에 결함을 넣어 `npm test`(vitest 9파일 68검사)가 실제로 0이 아닌 코드로 멈추는지 7케이스(깨끗한 상태 + Polar 체크아웃 URL 허용 목록 제거 · 곡 잠금 코인 단가 변경 · LRC 활성 줄 계산 변경 · 패스 자격 판정 제거 · Polar 웹훅 재전송 창 제거 · 페이지 크기 변경)
+- 문서–코드 수치 동기화 — `python3 scripts/verify_doc_sync.py --gate`: README.md 의 수치를 저장소 실물과 대조 — 전체 **1,117**곡 · 무료 공개 **15**곡 · 잠금 해제 **30**코인 · 미리듣기 **42**초 · 시리즈 **15** · 장르 **63** · LRC **1,105**곡 · Vitest **68**검사 · 마이그레이션 **2**개 · 상품 **5**종
 
 > 2026-12-27 탑재 기준: 디스크에 원본이 남아 있지 않은 kayo 01~15(15곡)과 12-16 캐럴 12곡은 이 카탈로그에 포함되지 않았습니다.
