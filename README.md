@@ -70,6 +70,7 @@ src/
     server/                    supabase(SSR/admin) · storage(서명 URL) · polar(서명·체크아웃) · polar-grants(웹훅 처리) · wallet · viewer · audio(순수 유틸)
 supabase/migrations/0001_music_init.sql     music_ 지갑·플레이리스트 테이블·RLS·RPC
 supabase/migrations/0002_music_tracks.sql   music_tracks(1,117곡 카탈로그 미러) · 인덱스 · RLS(공개 읽기)
+public/og-image.png          OG·Twitter 공유 카드 이미지 1200×630 — layout metadata `og:image`(/og-image.png) · `scripts/make_og.py`로 재생성
 ```
 
 ### 오디오 잠금 설계 — Storage 서명 URL

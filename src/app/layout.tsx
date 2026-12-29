@@ -7,6 +7,12 @@ import { site } from "@/lib/site";
 import "./globals.css";
 
 const defaultTitle = `${site.name} — ${site.tagline}`;
+const ogImage = {
+  url: "/og-image.png",
+  width: 1200,
+  height: 630,
+  alt: "MusicFast — AiM 음원 스트리밍 · 라이선스 스토어",
+} as const;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -27,11 +33,13 @@ export const metadata: Metadata = {
     title: defaultTitle,
     description: site.description,
     locale: site.locale,
+    images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title: defaultTitle,
     description: site.description,
+    images: [ogImage.url],
   },
   robots: { index: true, follow: true },
 };
