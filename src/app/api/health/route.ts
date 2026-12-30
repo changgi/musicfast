@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { TOTAL_TRACKS, freeTracks, TRACKS } from "@/lib/catalog";
 import { isSupabaseConfigured } from "@/lib/env";
 import { isSupabaseAdminConfigured } from "@/lib/server/supabase-admin";
+import { audioBackend } from "@/lib/server/storage";
 
 export async function GET() {
   return NextResponse.json({
@@ -12,7 +13,7 @@ export async function GET() {
     tracks: TOTAL_TRACKS,
     freeTracks: freeTracks().length,
     series: new Set(TRACKS.map((t) => t.series)).size,
-    audio: "supabase-storage-signed-url",
+    audio: audioBackend() === "r2" ? "r2-presigned-url" : "supabase-storage-signed-url",
     supabase: isSupabaseConfigured(),
     admin: isSupabaseAdminConfigured(),
     polar: Boolean(process.env.POLAR_ACCESS_TOKEN),

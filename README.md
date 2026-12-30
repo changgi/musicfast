@@ -37,7 +37,7 @@ AiM(송창기)이 AI로 만든 **1,117곡 전체**를 **무료 미리듣기 42�
 | 플레이어 | 하단 고정 플레이어 바(재생/일시정지·이전/다음·시크·진행률), 가사 실시간 강조 (같은 시리즈 50곡 큐) |
 | 영문 | (예정) — 현재 UI는 한국어 |
 
-## 아키텍처 (2026-12-27 · Supabase Storage 전환)
+## 아키텍처 (2026-12-30 · Cloudflare R2 이전 준비, Supabase 폴백 유지)
 
 1,100여 곡(MP3 약 4.9 GB)은 Vercel Serverless Function 번들 한도(250 MB)에 넣을 수 없어, **오디오·커버·미리듣기를 Supabase Storage에 두고** 서버가 권한을 검증한 뒤 서명 URL로 보냅니다.
 
@@ -59,7 +59,7 @@ src/
       checkout                 Polar 체크아웃 생성 (상품 5종)
       webhook/polar            Polar 웹훅 — 서명 검증(Standard Webhooks) · webhook-id 멱등 · 코인/패스 지급
       wallet · playlists…      지갑 조회 · 내 플레이리스트 CRUD
-      health                   {status, service, version, tracks: 1117, freeTracks: 15, series: 15, audio: "supabase-storage-signed-url", …}
+      health                   {status, service, version, tracks: 1117, freeTracks: 15, series: 15, audio: "r2-presigned-url" | "supabase-storage-signed-url", …}
   components/                  player(Provider/Bar) · PlayButton · TrackRow · LyricsView · LoginForm · UnlockButton · CheckoutButton · AddToPlaylistButton …
   lib/
     catalog.ts                 src/data/catalog.json(1,117곡·15시리즈·10볼륨·8플레이리스트) 타입 접근 + queryTracks(검색·필터·정렬·페이지)
@@ -75,14 +75,16 @@ public/og-image.png          OG·Twitter 공유 카드 이미지 1200×630 — l
 
 ### 오디오 잠금 설계 — Storage 서명 URL
 
-| 버킷 | 공개 여부 | 객체 | 용도 |
+| 저장소 | 공개 여부 | 객체 | 용도 |
 | --- | --- | --- | --- |
-| `musicfast-audio` | **private** | `audio/<id>.mp3` (1,117개, ≈4.9 GB, 192 kbps) | 전체곡 — 공개 URL 없음. 서명 URL만 |
+| Supabase `musicfast-audio` **또는** R2 버킷 `musicfast-audio` | **private** | `audio/<id>.mp3` (1,117개, ≈4.9 GB, 192 kbps) | 전체곡 — 공개 URL 없음. 서명 URL만 |
 | `musicfast-previews` | public | `previews/<id>.mp3` (42초, 64 kbps, ≈336 KB) | 미리듣기 |
 | `musicfast-covers` | public | `covers/<id>.jpg` (640×640 JPEG) | 커버 |
 
-- `/api/stream/[id]`는 요청마다 세션 쿠키로 자격을 판정한다. 자격이 있으면 `createSignedUrl`(TTL 900초)로 302 → Supabase Storage가 `Accept-Ranges: bytes`로 Range(206)를 직접 응답한다(트랙 ≈3분의 시킹·반복 청취를 덮는 TTL). 자격이 없으면 public 미리듣기로 302.
-- `/api/download/[id]`는 401/402 가드를 통과한 뒤 TTL 120초 서명 URL(`&download=…`, UTF-8 파일명)로 302하고 `music_log_download`를 남긴다.
+- 원본 음원 백엔드는 `src/lib/server/storage.ts` 하나로 결정된다. `R2_ACCOUNT_ID`·`R2_ACCESS_KEY_ID`·`R2_SECRET_ACCESS_KEY`·`R2_BUCKET`이 모두 있으면 **Cloudflare R2 presigned GET**(SigV4, TTL 900초)을, 없으면 **기존 Supabase Storage 서명 URL**을 그대로 쓴다 — 환경변수를 넣기 전에는 동작이 바뀌지 않는다(무중단 이전).
+- `/api/stream/[id]`는 요청마다 세션 쿠키로 자격을 판정한다. 자격이 있으면 서명 URL(TTL 900초)로 302 → 저장소가 `Accept-Ranges: bytes`로 Range(206)를 직접 응답한다(트랙 ≈3분의 시킹·반복 청취를 덮는 TTL). 자격이 없으면 public 미리듣기로 302.
+- 미리듣기(42초)·커버는 공개 URL이라 Supabase Storage에 그대로 둔다(≈435 MiB). 음원 원본만 옮기면 조직 Storage가 5.38 GB → 0.46 GB가 된다.
+- `/api/download/[id]`는 401/402 가드를 통과한 뒤 TTL 120초 서명 URL로 302하고 `music_log_download`를 남긴다. R2에서는 `response-content-disposition`(UTF-8 파일명 `{no} {제목} (AiM).mp3`)을 서명에 포함해 같은 다운로드 동작을 유지한다.
 - 전체곡 파일은 사이트 도메인 밖에 공개되지 않고, 서명 URL은 만료된다. `next.config.ts`의 `outputFileTracingIncludes`·`private-audio/`는 제거했다(함수 번들에 음원 없음).
 - Vercel 함수 응답 4.5 MB 한도를 피하려고 전체곡은 프록시하지 않고 302 서명 URL로 보낸다(최대 파일 6.3 MB).
 
@@ -132,7 +134,9 @@ npm run typecheck && npm run lint && npm run build
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | 사이트 URL (체크아웃 success_url 기준) |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 공유 shipfast-ai 프로젝트 |
-| `SUPABASE_SERVICE_ROLE_KEY` | 서버 전용(지갑·웹훅·다운로드 기록·**Storage 서명 URL**) |
+| `SUPABASE_SERVICE_ROLE_KEY` | 서버 전용(지갑·웹훅·다운로드 기록·Storage 폴백 서명 URL) |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | (선택) Cloudflare R2 음원 백엔드 — 네 값이 모두 있어야 R2가 켜지고, 없으면 Supabase 폴백. `R2_ENDPOINT`는 생략 시 `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` |
+| `R2_ENDPOINT` | (선택) R2 S3 엔드포인트 재정의 |
 | `POLAR_ACCESS_TOKEN` | Polar org 토큰(checkouts:write) |
 | `POLAR_WEBHOOK_SECRET` | 웹훅 서명 검증 |
 | `POLAR_PRODUCT_ID_COINS_100` … `POLAR_PRODUCT_ID_PASS_365D` | 상품 ID 5개 |
