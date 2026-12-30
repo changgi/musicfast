@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-29",
-  "note": "문서에 적힌 수치의 '지금 값'과 '지난 값'. 지난 값이 현재 주장으로 남아 있으면 scripts/verify_doc_sync.py 가 잡는다. 값은 README.md 와 저장소 실물(src/data/catalog.json · src/lib/plans.ts · supabase/migrations · 시험 파일)에서 다시 잰 것만 적는다(2026-12-29).",
+  "updated": "2026-12-30",
+  "note": "문서에 적힌 수치의 '지금 값'과 '지난 값'. 지난 값이 현재 주장으로 남아 있으면 scripts/verify_doc_sync.py 가 잡는다. 값은 README.md 와 저장소 실물(src/data/catalog.json · src/lib/plans.ts · supabase/migrations · 시험 파일)에서 다시 잰 것만 적는다(2026-12-30).",
   "scan": [
     "README.md"
   ],
@@ -156,10 +156,13 @@
       "id": "vitest-tests",
       "project": "musicfast",
       "label": "Vitest 시험 수 (src/**/*.test.ts — npm test)",
-      "value": "68",
-      "as_of": "2026-12-29",
-      "source": "README 「npm run test # vitest (68 tests)」 ↔ npm test → Test Files 9 passed · Tests 68 passed (0 failed)",
+      "value": "77",
+      "as_of": "2026-12-30",
+      "source": "README 「npm run test # vitest (77 tests)」 ↔ npm test → Test Files 10 passed · Tests 77 passed (0 failed)",
       "stale": [
+        "68 tests",
+        "68검사",
+        "68 passed",
         "53 tests",
         "55 tests",
         "48 tests",
